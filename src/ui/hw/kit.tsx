@@ -35,7 +35,7 @@ export function MeterWindow({ color, name, mode, level, history, dim, state }: {
   const ang = -45 + Math.max(0, Math.min(1, level)) * 90;
   const h = history ?? [];
   return (
-    <div className={`win ${dim ? 'dim' : 'glow'} ${off ? 'off' : ''} ${state === 'failed' ? 'failed' : ''}`} style={{ '--c': color } as CSSProperties}>
+    <div className={`win ${dim ? 'dim' : off || state === 'failed' ? '' : 'glow'} ${off ? 'off' : ''} ${state === 'failed' ? 'failed' : ''}`} style={{ '--c': color } as CSSProperties}>
       <div className="face" />
       {!off && mode === 'meter' && (
         <svg viewBox="0 0 152 110" preserveAspectRatio="xMidYMid meet" aria-hidden="true">

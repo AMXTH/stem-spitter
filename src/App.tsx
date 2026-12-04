@@ -4,6 +4,8 @@ import { useProbe } from './devtools/probe';
 import { NotesTab } from './devtools/NotesTab';
 import { Stub } from './screens/Stub';
 import { Gallery } from './screens/Gallery';
+import { Setup } from './screens/Setup';
+import { Calibrate } from './screens/Calibrate';
 import { useSkinVars } from './ui/hw/kit';
 
 const TITLES = { sessions: 'Sessions', setup: 'Setup', calibrate: 'Calibrate', record: 'Record', review: 'Review', gallery: 'Gallery', spike: 'Spike' } as const;
@@ -17,7 +19,10 @@ export function App() {
     <div className="app">
       <div className="topbar"><span>Stem Spitter</span></div>
       <main>
-        {route.name === 'gallery' ? <Gallery /> : <Stub name={TITLES[route.name]} />}
+        {route.name === 'gallery' ? <Gallery />
+          : route.name === 'setup' ? <Setup />
+          : route.name === 'calibrate' ? <Calibrate id={route.id} />
+          : <Stub name={TITLES[route.name]} />}
       </main>
       <NotesTab />
     </div>
