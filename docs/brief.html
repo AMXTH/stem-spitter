@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stem Splitter: design brief</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a plain working brief; their words decide, my calls are flagged.
+   IDEA: a graphite four-track recorder with backlit meter windows, one per source.
+   PICTURE: the four coloured windows, live, at the top.
+   COLOUR and TYPE: graphite #232629, window tints amber/teal/rose/blue, silver knob; Archivo condensed + Inter.
+   LAYOUT: one column of sections, tables stack on phones. */
+:root{color-scheme:dark;--bg:#1c1d1f;--ink:#ece7dc;--mute:#a3a29d;--line:rgba(255,255,255,.12);
+ --c1:#f2b632;--c2:#4fc9bd;--c3:#ef7193;--c4:#8fb1ff;--good:#9fe0b0;
+ --disp:'Archivo',system-ui,sans-serif;--ui:'Inter',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#e4e3df;--ink:#232629;--mute:#5d5b56;--line:rgba(0,0,0,.14);--good:#2f7d4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--ui);overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(5vw,16px)}
+.band{padding:clamp(26px,4vw,48px) 0;border-top:1px solid var(--line)}
+h1,h2,h3{font-family:var(--disp);font-stretch:78%;line-height:1.05;text-wrap:balance;margin:0 0 .45em}
+h1{font-size:clamp(34px,6vw,50px);font-weight:800}
+h2{font-size:clamp(24px,3.6vw,32px);font-weight:750}
+h3{font-size:19px;font-weight:700;margin-top:1.2em}
+p,li{max-width:68ch}
+.mute{color:var(--mute)}
+.top{padding:28px 0 8px;font:600 13px var(--ui);color:var(--mute)}
+.dev{border-radius:24px;padding:14px;margin:18px 0 6px;
+ background:radial-gradient(90% 55% at 22% 0%,rgba(255,255,255,.09),transparent 60%),linear-gradient(158deg,#3a3e42,#232629 55%,#191b1d);
+ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14),inset 0 -4px 0 rgba(0,0,0,.45),0 1px 1px rgba(0,0,0,.5),0 10px 14px -6px rgba(0,0,0,.6),0 34px 44px -22px rgba(0,0,0,.7)}
+.wins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.wins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.win{position:relative;height:110px;border-radius:9px;background:#0b0c0d;box-shadow:inset 0 3px 8px #000,inset 0 0 0 2px #000;overflow:hidden}
+.win .f{position:absolute;inset:4px;border-radius:6px;background:radial-gradient(120% 90% at 50% 90%,var(--c),color-mix(in srgb,var(--c) 50%,#000) 90%)}
+.win.dim .f{opacity:.22}
+.win canvas{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
+.win b{position:absolute;left:10px;bottom:6px;font:800 12px var(--disp);font-stretch:75%;letter-spacing:.06em;color:#16110a}
+.win.dim b{color:#d8d3c8}
+.win::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.16),transparent 40%)}
+.cap{font-size:14px;color:#a3a29d;margin:8px 4px 0}
+ul{padding-left:1.2em}li{margin:.25em 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font:700 13px var(--ui);color:var(--mute)}
+.pick{color:var(--good);font-weight:700}
+.calls li{margin:.5em 0}
+.calls b{font-family:var(--disp);font-stretch:85%}
+.flow{display:grid;gap:8px;counter-reset:s;padding:0;list-style:none}
+.flow li{display:grid;grid-template-columns:112px 1fr;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.09);max-width:none}
+.flow li b{font:800 15px var(--disp);font-stretch:78%;letter-spacing:.05em}
+pre{overflow-x:auto;background:rgba(127,127,127,.1);padding:12px;border-radius:10px;font-size:13px}
+code{overflow-wrap:anywhere}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.shots figure{flex:0 0 min(78%,300px);margin:0;scroll-snap-align:start}
+.shots img{width:100%;border-radius:14px;display:block}
+.shots figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+.nav{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;padding:6px 0 14px}
+.nav a{color:var(--ink)}
+@media(max-width:600px){.flow li{grid-template-columns:1fr}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font:700 12px var(--ui);color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">Design brief · Real-Time Stem Splitter · 4 Dec 2026 · status: approved · next: build plan</div>
+ <h1>Four sources in, four tracks out, from one phone</h1>
+ <p>Record a band practice, podcast or meeting on your phone. Each voice or instrument gets its own lit window while you record, and the clean separate tracks are ready seconds after you stop.</p>
+ <div class="dev" aria-label="Four live windows">
+  <div class="wins">
+   <div class="win dim" style="--c:var(--c1)"><div class="f"></div><canvas></canvas><b>JAY</b></div>
+   <div class="win" style="--c:var(--c2)"><div class="f"></div><canvas></canvas><b>MIA</b></div>
+   <div class="win" style="--c:var(--c3)"><div class="f"></div><canvas></canvas><b>DRUMS</b></div>
+   <div class="win" style="--c:var(--c4)"><div class="f"></div><canvas></canvas><b>GUITAR</b></div>
+  </div>
+ </div>
+ <p class="cap">Sample lineup. A window lights in its own colour when that source is playing.</p>
+ <nav class="nav" aria-label="Sections"><a href="#why">Why</a><a href="#goals">Goals</a><a href="#constraints">Constraints</a><a href="#approaches">Approaches</a><a href="#how">How it works</a><a href="#skins">Skins</a><a href="#data">Data</a><a href="#builder">Builder</a><a href="#calls">Calls to check</a><a href="#next">Next</a></nav>
+</div>
+
+<section class="band" id="why"><div class="wrap">
+ <h2>Why it exists</h2>
+ <p>Splitting a recording into separate tracks normally means setting up several mics, or running a stem splitter afterwards on a finished mix. This app is for when you just want to hit record: a rough band session, a podcast, a meeting. You still get separate tracks to bring into a DAW or video editor.</p>
+ <h3>Success looks like</h3>
+ <ul>
+  <li>A 2-person conversation recorded on the phone comes out as 2 WAV files, each mostly one voice, when people take turns.</li>
+  <li>A small band (for example drums, guitar and a voice) comes out as usable rough stems.</li>
+  <li>During recording, the windows reliably show who or what is playing at that moment.</li>
+  <li>It's quick: from opening the app to recording in under a minute, with about 7 seconds of calibration per source.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="goals"><div class="wrap">
+ <h2>Goals, non-goals, anti-goals</h2>
+ <h3>Goals (version 1)</h3>
+ <ul>
+  <li>Up to <b>4 sources</b> per session, in any mix of voices and instruments.</li>
+  <li><b>Calibration first.</b> Each source plays or speaks alone for about 7 seconds. Then the lineup is locked. To add someone, stop and recalibrate.</li>
+  <li><b>Live view while recording:</b> four backlit windows, with a toggle between waveform view and VU needle view.</li>
+  <li><b>Auto gate always on</b>, with a dial to make it stronger or weaker.</li>
+  <li><b>Tracks are ready a few seconds after you stop.</b> You can solo and mute each track and pick a mic character per track.</li>
+  <li><b>Export</b> a WAV per source plus the full mix, as a zip, through Android's Share menu.</li>
+  <li><b>Sessions are kept</b> in a list in the app, with delete and a storage gauge.</li>
+ </ul>
+ <h3>Non-goals (later)</h3>
+ <ul>
+  <li>Video recording with the voices split automatically.</li>
+  <li>Saving to and restoring from Google Drive.</li>
+  <li>A server "HQ pass" for higher-quality separation.</li>
+  <li>Hearing the split live while recording (live monitoring of a single source).</li>
+  <li>AI cleanup that tries to recreate a pro mic. Version 1 has tone presets only.</li>
+ </ul>
+ <h3>Anti-goals (a failure even if it works)</h3>
+ <ul>
+  <li>Claiming a clean split it can't deliver. When voices overlap heavily, the app should say the result is rough, not hide it.</li>
+  <li>Losing a recording. The raw mix is always saved first, before any splitting.</li>
+  <li>A screen that needs reading. Lights and meters tell you what's happening, not paragraphs.</li>
+  <li>Sending audio off the phone in version 1.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="constraints"><div class="wrap">
+ <h2>Constraints</h2>
+ <ul>
+  <li><b>One device:</b> your own Android phone, with its built-in mic or a plugged-in one. You're the only user.</li>
+  <li><b>Installable web app</b> on GitHub Pages, set up as app-dev-harness describes, with the Dev tools notes panel kept separate from the app's own content.</li>
+  <li><b>Runs entirely on the phone:</b> the browser's audio and processing tools, with a small separation model (WebGPU or WASM). This sets the quality ceiling.</li>
+  <li><b>One mic means limits.</b> Separation is good when sources take turns or sound very different (drums and voice). It's weaker when two similar voices overlap, and weakest for overlapping singing.</li>
+  <li><b>Storage:</b> 4 tracks plus the mix as 48 kHz 24-bit WAV come to about 43 MB per recorded minute, hence the storage gauge.</li>
+  <li><b>Look:</b> tactile gadget style, part of your gadget app series.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="approaches"><div class="wrap">
+ <h2>Approaches considered</h2>
+ <table class="stack">
+  <thead><tr><th>Approach</th><th>Trade-off</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Approach">1. Everything on the phone</td><td data-l="Trade-off">Private, works offline, free, no setup. A small model, so overlaps come out rough, and processing takes about as long as the recording.</td></tr>
+   <tr><td data-l="Approach">2. Server after stop</td><td data-l="Trade-off">Better quality. Needs a paid server and an internet connection, sends audio off the phone, and is much more to build.</td></tr>
+   <tr><td data-l="Approach"><span class="pick">3. Phone first, server as an upgrade ✓ picked</span></td><td data-l="Trade-off">Build option 1 now, with the "make the tracks" step written so a server "HQ pass" can replace it later without touching the screens.</td></tr>
+  </tbody>
+ </table>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+ <h2>How it works</h2>
+ <ol class="flow">
+  <li><b>1 SET UP</b><span>New session. Name up to 4 sources and tag each as voice or instrument. The session gets a default name, for example "Session 05", which you can edit.</span></li>
+  <li><b>2 CALIBRATE</b><span>One source at a time: its window opens and a ring counts down 7 s while that source plays alone. The app learns its sound. The window LED turns green when it's learned, and you can redo any source. The app also listens for a few seconds of room silence to learn the background noise. <b>Lock &amp; Rec</b> stays dim until every source is green.</span></li>
+  <li><b>3 RECORD</b><span>A latching REC key that stays down while recording; press it again to stop. A rolling time counter and size readout. Four windows, each lit in its source's colour when that source is active and dimmed when it's quiet. The <b>Meter / Wave</b> switch flips all four windows between VU needles and a scrolling waveform. The <b>gate</b> dial (silver, knurled) rests at AUTO in the centre: left lets more room sound in, right cuts more.</span></li>
+  <li><b>4 SPLIT</b><span>On stop, the raw mix is saved at once. Then the phone builds the tracks, showing a progress ring in each window. You can leave the app while it works.</span></li>
+  <li><b>5 REVIEW</b><span>A track strip per source with its waveform, plus Solo and Mute pads and a shared playhead. Tap a track, then pick its mic character: Off, Broadcast, Condenser or Ribbon. Presets are previewed live and only applied when you export.</span></li>
+  <li><b>6 EXPORT</b><span>Hold the export button until its ring fills. That makes a zip of each source's WAV, with its preset applied, plus the mix, and opens Android's Share menu.</span></li>
+  <li><b>SESSIONS</b><span>The home list: name, date, length, size and source colours. Tap a session to review it. Delete is a hold-to-delete action. A storage gauge sits at the top.</span></li>
+ </ol>
+ <h3>Look: what's borrowed from your photos</h3>
+ <ul>
+  <li><b>Stereo:</b> brushed-metal shine on the knob and on a faceplate strip. Not its layout or cream colour scheme.</li>
+  <li><b>Mixer (circled):</b> the row of backlit VU windows, here one per source, each tinted its source's colour.</li>
+  <li><b>Waveform screenshot (circled):</b> the dark waveform drawn inside the window, scrolling as it records.</li>
+ </ul>
+ <p class="mute">Body: graphite. Table: charcoal. Source colours: amber, teal, rose, blue. Light comes only from the windows and LEDs.</p>
+ <h3>Approved screens</h3>
+ <div class="shots">
+  <figure><img src="shots/calibrate.jpg" alt="Calibrate screen" loading="lazy"><figcaption>Calibrate: Jay learned, Mia speaking alone, 4 s left.</figcaption></figure>
+  <figure><img src="shots/record-wave.jpg" alt="Record screen, waveform view" loading="lazy"><figcaption>Record, Wave view. Gate at AUTO +1. REC latched. Skin picker collapsed, top right.</figcaption></figure>
+  <figure><img src="shots/review.jpg" alt="Review screen" loading="lazy"><figcaption>Review: Mia soloed, Condenser preset. Hold to export.</figcaption></figure>
+ </div>
+ <p class="mute">The needle view is the same Record screen with the switch on METER (VU needles in each window). Sessions list: not mocked, described above.</p>
+</div></section>
+
+<section class="band" id="skins"><div class="wrap">
+ <h2>Skins, flip, and centre light</h2>
+ <p>Four interchangeable skins. Each skin is a pair of colours: one for the device body, one for the background. <b>FLIP</b> swaps them, so a red device on green becomes a green device on red. The skins are there to show off the rubbery hardware against different colours.</p>
+ <table class="stack">
+  <thead><tr><th>Skin</th><th>A</th><th>B (flipped)</th></tr></thead>
+  <tbody>
+   <tr><td data-l="Skin">Cream / Black</td><td data-l="A">Cream brushed metal (the stereo photo) on a light background</td><td data-l="B (flipped)">Graphite on charcoal</td></tr>
+   <tr><td data-l="Skin">Red / Green</td><td data-l="A">Red #CF3A3C on green</td><td data-l="B (flipped)">Green #2F9A5C on red</td></tr>
+   <tr><td data-l="Skin">Blue / Orange</td><td data-l="A">Blue #2F63C9 on orange</td><td data-l="B (flipped)">Orange #EC7A2C on blue</td></tr>
+   <tr><td data-l="Skin">Violet / Yellow</td><td data-l="A">Violet #6A4BC4 on yellow</td><td data-l="B (flipped)">Yellow #F2C230 on violet</td></tr>
+  </tbody>
+ </table>
+ <ul>
+  <li><b>Skin picker is on the screen, not the device.</b> It sits in the top-right corner. Collapsed, it shows the current skin's split dot (with a small ▾) and the FLIP switch. Tap the dot and the other skins slide out. Pick one and it collapses again.</li>
+  <li><b>One FLIP switch</b> serves whichever skin is selected. Each skin remembers its own flip state, and the choice is saved between visits.</li>
+  <li><b>Centre light.</b> One light shines straight on from the front: the bright spot is in the middle of the device and the background, and the edges fall off evenly. A thin dark outline and a soft halo all the way round make the top corners as crisp as the bottom. A drop shadow under and a little below makes the device hover. The bottom lip stays as it is. Knob, pads and window glass all follow the same light.</li>
+  <li><b>Stay the same on every skin:</b> the source window colours (amber, teal, rose, blue), the silver knob, the cream REC key and the dark screens. Text on the device switches between light and dark to stay readable on each colour.</li>
+  <li>The background is always a shade deeper than its colour, so the device lifts off it.</li>
+ </ul>
+ <div class="shots" style="margin-top:14px">
+  <figure style="flex-basis:min(100%,820px)"><img src="shots/skins.jpg" alt="All four skins, both flip states" loading="lazy"><figcaption>Every skin, in A and flipped states.</figcaption></figure>
+  <figure style="flex-basis:min(100%,640px)"><img src="shots/picker.jpg" alt="Skin picker collapsed, open, and after picking" loading="lazy"><figcaption>Picker: collapsed → open → picked, then collapsed again.</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+ <h2>Data and handoff formats</h2>
+ <pre>Session {
+  id, name, createdAt, durationSec, sampleRate: 48000,
+  sources: [{ id, name, kind: "voice"|"instrument", color, profile: Float32Array /* calibration fingerprint */, micPreset: "off"|"broadcast"|"condenser"|"ribbon", mute, solo }],
+  gate: { auto: true, offsetDb },
+  activity: [{ t, levels: [s1..s4] }],      // what lit the windows, for replay
+  files: { mix: Blob, stems: { [sourceId]: Blob } },
+  status: "recording"|"splitting"|"ready"|"error"
+}</pre>
+ <ul>
+  <li>Stored in IndexedDB on the phone. The audio is kept as blobs.</li>
+  <li><b>Export zip:</b> <code>Session-05_2026-12-04/</code> containing <code>01-JAY.wav</code>, <code>02-MIA.wav</code> … and <code>00-MIX.wav</code>. These are 48 kHz 24-bit mono stems, and every file is the same length so they line up at zero in a DAW.</li>
+  <li><b>Splitter interface</b> (the seam for the later HQ pass): <code>split(mix, profiles) → stems</code>. The on-phone model and a future server use the same signature.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="builder"><div class="wrap">
+ <h2>Left to the builder</h2>
+ <ul>
+  <li>Which separation model to use: a small speaker-conditioned model for voices and a light music-source model for instruments. Benchmark two on the phone before picking.</li>
+  <li>How the "who's active" light is computed live (cheap matching against calibration fingerprints), and how it's smoothed so the windows don't flicker.</li>
+  <li>The auto-gate algorithm, using the noise floor measured during calibration, and how the dial offset maps to dB.</li>
+  <li>The mic preset curves (EQ, gentle compression, saturation for each style).</li>
+  <li>Keeping the phone awake and recording if the screen dims.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="calls"><div class="wrap">
+ <h2>Calls made for you (check these)</h2>
+ <ul class="calls">
+  <li><b>One Meter/Wave switch flips all four windows</b>, not a switch per window.</li>
+  <li><b>The gate dial's centre is AUTO.</b> Turning it is an offset from auto, so auto never really switches off.</li>
+  <li><b>Mic presets are picked on Review</b>, not during recording, and are applied when you export.</li>
+  <li><b>Preset names:</b> Off, Broadcast, Condenser, Ribbon. These are generic styles, not real mic brands.</li>
+  <li><b>Export:</b> a zip of one WAV per source plus the mix, through the Share menu.</li>
+  <li><b>Calibration also learns the room's silence</b> (about 3 s) to set the auto gate.</li>
+  <li><b>Windows sit 2×2 on the phone</b>, not 4 across, because 4 across is too narrow at phone width.</li>
+  <li><b>Hold to export and hold to delete</b>, so neither happens by accident.</li>
+  <li><b>Graphite body, charcoal table is the default skin</b> (Cream / Black, flipped). Source colours: amber, teal, rose, blue.</li>
+  <li><b>Source window colours don't change with the skin</b>, so Mia is always teal. A few combinations get busy, like the teal window on the orange device.</li>
+  <li><b>The skin picker lives at the top of the Sessions home screen</b> and in the top-right corner of every screen, collapsed.</li>
+  <li><b>Exact colour values</b> are tuned to be vibrant but not neon. They can be nudged during the build.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="next"><div class="wrap">
+ <h2>What comes next</h2>
+ <ol>
+  <li><span class="pick">✓</span> Mockups approved: skins, centre light, collapsing picker.</li>
+  <li>Build plan.</li>
+  <li><b>Separation spike first:</b> record a 2-voice test on your phone and see how clean the split is, before building the UI around it.</li>
+  <li>App shell from app-dev-harness, <b>with the Dev tools notes panel from day one</b>: notes and screenshots for what still needs building, kept separate from the app.</li>
+  <li>Hardware gallery in all 4 skins × flip, checked in phone screenshots. Then screens in this order: Calibrate → Record → Review → Sessions.</li>
+  <li>Later list: video, Drive backup, server HQ pass, live solo monitoring.</li>
+ </ol>
+ <div style="height:30px"></div>
+</div></section>
+
+<script>
+{
+const cs=[...document.querySelectorAll('.win canvas')];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const amp=[.1,.8,.95,.55];let t=0;
+function draw(){t++;cs.forEach((c,k)=>{const r=c.getBoundingClientRect(),d=devicePixelRatio||1;
+ if(c.width!==Math.round(r.width*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
+ const x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);x.strokeStyle='#16110a';x.lineWidth=1.3*d;x.beginPath();
+ const n=48;for(let i=0;i<n;i++){const p=i+t*.25;const e=k===2?Math.pow(.75,(p%9)):(.5+.5*Math.sin(p*.37+k)*Math.cos(p*.13+k*2));
+  const h=Math.max(1*d,amp[k]*e*H*.38*(.7+.3*Math.sin(p*7.1+k)));const xx=(i+.5)/n*W;x.moveTo(xx,H*.45-h);x.lineTo(xx,H*.45+h)}x.stroke()});
+ if(!RM)setTimeout(()=>requestAnimationFrame(draw),60)}
+draw();addEventListener('resize',draw);
+}
+</script>
+</body>
+</html>
