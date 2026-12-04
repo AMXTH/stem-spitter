@@ -6,6 +6,7 @@ import { Stub } from './screens/Stub';
 import { Gallery } from './screens/Gallery';
 import { Setup } from './screens/Setup';
 import { Calibrate } from './screens/Calibrate';
+import { Record } from './screens/Record';
 import { useSkinVars } from './ui/hw/kit';
 
 const TITLES = { sessions: 'Sessions', setup: 'Setup', calibrate: 'Calibrate', record: 'Record', review: 'Review', gallery: 'Gallery', spike: 'Spike' } as const;
@@ -22,6 +23,7 @@ export function App() {
         {route.name === 'gallery' ? <Gallery />
           : route.name === 'setup' ? <Setup />
           : route.name === 'calibrate' ? <Calibrate id={route.id} />
+          : route.name === 'record' ? <Record id={route.id} />
           : <Stub name={TITLES[route.name]} />}
       </main>
       <NotesTab />
