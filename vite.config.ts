@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rollupOptions: {
-      input: { main: resolve(__dirname, 'index.html') },
+      input: { main: resolve(__dirname, 'index.html'), spike: resolve(__dirname, 'spike/index.html') },
     },
   },
   test: {

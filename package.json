@@ -8,11 +8,13 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --port 4173",
     "test": "vitest run",
-    "smoke": "playwright test --trace off"
+    "smoke": "playwright test --trace off",
+    "test:models": "vitest run -c vitest.models.config.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3",
     "idb": "^8.0.4",
+    "onnxruntime-web": "^1.20.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zustand": "^4.5.7"
@@ -25,6 +27,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^25.0.1",
+    "onnxruntime-node": "^1.20.1",
     "typescript": "^5.9.3",
     "vite": "^5.4.21",
     "vitest": "^2.1.9"
