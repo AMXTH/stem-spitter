@@ -39,3 +39,19 @@ test('review: a split cut short offers Resume split', async ({ page }) => {
   await expect(page.getByText('SPLIT PAUSED')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Resume split' })).toBeVisible();
 });
+
+test('sessions home: lists a session, opens review, hold deletes', async ({ page }) => {
+  await seed(page, { id: 'home1', status: 'ready', audio: true });
+  await page.goto('/#/');
+  await expect(page.getByRole('button', { name: 'Open Band Practice 04' })).toBeVisible();
+  await expect(page.getByRole('meter', { name: 'Storage used' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/flow/sessions.png' });
+  await page.getByRole('button', { name: 'Open Band Practice 04' }).click();
+  await expect(page).toHaveURL(/#\/review\/home1/);
+  await page.goto('/#/');
+  const del = page.getByRole('button', { name: 'Hold to delete Band Practice 04' });
+  const b = (await del.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down(); await page.waitForTimeout(1300); await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'Open Band Practice 04' })).toHaveCount(0);
+});

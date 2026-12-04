@@ -19,7 +19,7 @@ export interface CalState {
   profiles: (Float32Array | undefined)[];
   floorDb?: number;
   level: number;
-  error: null | 'mic-blocked' | 'mic-error';
+  error: null | 'mic-blocked' | 'mic-error' | 'models';
 }
 type Learn = (take: Float32Array, sr: number) => Promise<{ ok: true; profile: Float32Array } | { ok: false; reason: string }>;
 export interface CalDeps { openMic: () => Promise<MicSource>; learn: Learn }
@@ -33,7 +33,7 @@ export function createCalibrator(n: number, deps: CalDeps, onChange: (s: CalStat
   const join = () => { const out = new Float32Array(got); let o = 0; for (const b of buf) { out.set(b.subarray(0, Math.min(b.length, got - o)), o); o += b.length; } return out; };
   const closeMic = async () => { const m = mic; mic = null; if (m) await m.close(); };
 
-  const begin = (step: CalStep) => { buf = []; got = 0; set({ step, phase: 'cue', secondsLeft: CUE_SEC, failed: null }); };
+  const begin = (step: CalStep) => { buf = []; got = 0; set({ step, phase: 'cue', secondsLeft: CUE_SEC, failed: null, error: null }); };
   const nextAfter = () => {
     const i = s.learned.findIndex((x) => !x);
     if (i < 0) { set({ step: 'done', phase: 'idle', secondsLeft: 0 }); void closeMic(); } else begin(i);
@@ -43,7 +43,9 @@ export function createCalibrator(n: number, deps: CalDeps, onChange: (s: CalStat
     if (step === 'room') { set({ floorDb: measureNoiseFloor(take, sr) }); nextAfter(); return; }
     const i = step as number;
     set({ phase: 'learning' });
-    const r = await deps.learn(take, sr);
+    let r: Awaited<ReturnType<Learn>>;
+    try { r = await deps.learn(take, sr); }
+    catch { set({ failed: i, phase: 'idle', error: 'models' }); void closeMic(); return; }
     if (r.ok) {
       const learned = s.learned.slice(), profiles = s.profiles.slice();
       learned[i] = true; profiles[i] = r.profile;

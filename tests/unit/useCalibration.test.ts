@@ -80,6 +80,17 @@ describe('calibrator', () => {
     expect(learn).toHaveBeenCalledTimes(5);
   });
 
+  it('a model that will not load fails the take instead of hanging', async () => {
+    const mic = fakeMic();
+    const cal = createCalibrator(1, { openMic: mic.open, learn: async () => { throw new Error('offline'); } }, () => {});
+    await cal.start();
+    mic.push(CUE_SEC + ROOM_SEC, 0.001);
+    await take(mic, 0.3);
+    expect(cal.state.phase).toBe('idle');
+    expect(cal.state.failed).toBe(0);
+    expect(cal.state.error).toBe('models');
+  });
+
   it('a blocked mic reports mic-blocked and does not crash', async () => {
     const cal = createCalibrator(1, { openMic: async () => { throw new MicBlockedError(); }, learn: vi.fn() }, () => {});
     await cal.start();

@@ -13,3 +13,14 @@ Each line: the call, why, and how to change it.
 - A 2-second "get ready" cue comes before the room silence and before each source, so players have time to switch.
 - If a take is too quiet, calibration pauses on that source with a red window. Redo (or tapping its window) re-runs just that one, then carries on.
 - Any learned source can be redone by tapping its window once calibration finishes.
+
+## Record, Review, Sessions (Tasks 9–11)
+- The live windows match voices every half second, so who lights up lags by about 0.5 s.
+- If the phone fills up mid-take, recording stops and keeps what it has, but doesn't split straight away (the stems need space too). Free some space, then tap SPLIT on the Sessions screen.
+- Solo and Mute are for listening only. Export always contains every track. Mic presets apply to the tracks, not the mix.
+- The zip is stored uncompressed: WAVs barely shrink, and it's faster on a phone.
+- The first calibration downloads the voice model (29 MB), with a percentage on screen. The split models (52 MB) download in the background at the same time. After that they're cached.
+
+## Known limits (v1)
+- A split loads the whole recording into memory. Very long takes (around 45 minutes or more) may be too much for some phones.
+- Overlapping voices (two people talking at once) stay shared between their tracks rather than being pulled apart. That depends on your spike scores.

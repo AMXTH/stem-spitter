@@ -3,6 +3,7 @@ import { go } from '../router';
 import { Icon, Pad } from '../ui/hw/basic';
 import { Device, Lcd, Led, MeterWindow, SkinPicker } from '../ui/hw/kit';
 import { useCalibration } from './useCalibration';
+import { warmModels } from '../sep/workerClient';
 import { useSession } from './useSession';
 import { TAKE_SEC, ROOM_SEC, CUE_SEC } from './useCalibration';
 
@@ -27,6 +28,9 @@ function CalibrateLive({ session }: { session: NonNullable<ReturnType<typeof use
   const [hist, setHist] = useState<number[]>(() => Array(HIST).fill(0));
   const [started, setStarted] = useState(false);
   const last = useRef<number | null>(null);
+  const [models, setModels] = useState(0);
+  // Fetch the models while the room and first cue run; they are cached after the first time.
+  useEffect(() => { let live = true; warmModels((p) => { if (live) setModels(p); }).then(() => live && setModels(1), () => {}); return () => { live = false; }; }, []);
   useEffect(() => { if (s) setHist((h) => [...h.slice(1), Math.min(1, s.level * 4)]); }, [s?.level]); // eslint-disable-line react-hooks/exhaustive-deps
   const n = session.sources.length;
   const cur = typeof s?.step === 'number' ? s.step : null;
@@ -39,10 +43,11 @@ function CalibrateLive({ session }: { session: NonNullable<ReturnType<typeof use
 
   let line: React.ReactNode = 'TAP START · ROOM GOES QUIET FIRST';
   if (s?.error === 'mic-blocked') line = 'MIC BLOCKED';
+  else if (s?.error === 'models') line = 'NO CONNECTION — VOICE MODELS DID NOT LOAD';
   else if (s?.error) line = 'MIC ERROR';
   else if (s?.step === 'room' && listening) line = phase === 'cue' ? 'ROOM — GET QUIET' : 'ROOM — STAY QUIET';
   else if (cur !== null && s?.failed === cur) line = <span><b style={{ color: session.sources[cur].color }}>{session.sources[cur].name}</b> — TOO QUIET, REDO</span>;
-  else if (cur !== null && phase === 'learning') line = <span>LEARNING <b style={{ color: session.sources[cur].color }}>{session.sources[cur].name}</b>…</span>;
+  else if (cur !== null && phase === 'learning') line = <span>LEARNING <b style={{ color: session.sources[cur].color }}>{session.sources[cur].name}</b>…{models < 1 ? ` MODELS ${Math.round(models * 100)}%` : ''}</span>;
   else if (cur !== null) line = <span>{cur + 1} / {n} · <b style={{ color: session.sources[cur].color }}>{session.sources[cur].name}</b> — {phase === 'cue' ? 'GET READY' : session.sources[cur].kind === 'voice' ? 'SPEAK ALONE' : 'PLAY ALONE'}</span>;
   else if (s?.step === 'done') line = 'LINEUP LEARNED';
 
@@ -77,7 +82,7 @@ function CalibrateLive({ session }: { session: NonNullable<ReturnType<typeof use
         {s?.error === 'mic-blocked' && <div className="row warn" role="alert"><Led on color="red" /><span>Mic blocked: allow it in Chrome site settings, then tap Start.</span></div>}
         <div className="row spread" style={{ marginTop: 4 }}>
           <Pad label="Redo" disabled={!canRedo} onPress={() => { if (redoTarget !== null) void cal.redo(redoTarget); }}><Icon name="redo" /></Pad>
-          {!started || s?.error ? (
+          {!started || (s?.error && s.error !== 'models') ? (
             <Pad label="Start calibration" tone="amber" className="ringpad" onPress={() => { setStarted(true); void cal.start(); }}>START</Pad>
           ) : (
             <div className="ring" aria-hidden="true">
