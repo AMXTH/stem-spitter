@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createCalibrator, CUE_SEC, ROOM_SEC, TAKE_SEC } from '../../src/screens/useCalibration';
-import { addSource } from '../../src/screens/lineup';
+import { addSource, lineupReady, updateSource } from '../../src/screens/lineup';
 import { MicBlockedError, type MicSource } from '../../src/audio/capture';
 import { learnProfile } from '../../src/sep/fingerprint';
 import type { Source } from '../../src/audio/types';
@@ -106,5 +106,14 @@ describe('lineup', () => {
     for (const n of ['Jay', 'Mia', 'Drums', 'Guitar']) { const r = addSource(list, n, n === 'Drums' || n === 'Guitar' ? 'instrument' : 'voice'); expect(r.ok).toBe(true); if (r.ok) list = r.list; }
     expect(list.map((s) => s.color)).toEqual(['#F2B632', '#4FC9BD', '#EF7193', '#8FB1FF']);
     expect(addSource(list, 'Bass', 'instrument')).toEqual({ ok: false, reason: 'full' });
+  });
+
+  it('renames and re-kinds a slot; a blank name blocks calibration', () => {
+    const r = addSource([], 'Jay', 'voice'); if (!r.ok) throw new Error();
+    let list = updateSource(r.list, 0, { name: 'Jay B', kind: 'instrument' });
+    expect(list[0]).toMatchObject({ name: 'Jay B', kind: 'instrument', color: '#F2B632' });
+    expect(lineupReady(list)).toBe(true);
+    list = updateSource(list, 0, { name: '  ' });
+    expect(lineupReady(list)).toBe(false);
   });
 });

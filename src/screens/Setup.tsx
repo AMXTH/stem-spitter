@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { MAX_SOURCES, type Source, type SourceKind } from '../audio/types';
+import { MAX_SOURCES, SOURCE_COLORS, type Source, type SourceKind } from '../audio/types';
 import { MicBlockedError, openMicDefault } from '../audio/capture';
 import { createSession, saveSession } from '../store/sessions';
 import { go } from '../router';
 import { Icon, Pad } from '../ui/hw/basic';
-import { Device, Lcd, Led, SkinPicker, SlideSwitch } from '../ui/hw/kit';
-import { addSource, removeSource } from './lineup';
+import { Device, Lcd, Led, SkinPicker } from '../ui/hw/kit';
+import { addSource, lineupReady, removeSource, updateSource } from './lineup';
 
 export function Setup() {
   const [name, setName] = useState('');
@@ -44,31 +44,36 @@ export function Setup() {
         </Lcd>
         <div className="lineup">
           {Array.from({ length: MAX_SOURCES }, (_, i) => {
-            const s = list[i];
-            return (
-              <div key={i} className={`slot ${s ? '' : 'empty'}`} style={{ '--c': s?.color ?? 'transparent' } as React.CSSProperties}>
+            const src = list[i];
+            if (src) return (
+              <div key={i} className="slot" style={{ '--c': src.color } as React.CSSProperties}>
                 <span className="sw8" />
-                <span className="nm">{s ? s.name : `SLOT ${i + 1}`}</span>
-                <span className="small">{s ? (s.kind === 'voice' ? 'VOICE' : 'INSTRUMENT') : ''}</span>
-                {s && <Pad label={`Remove ${s.name}`} className="mini" onPress={() => setList(removeSource(list, i))}><Icon name="x" size={16} /></Pad>}
+                <input className="slotin" aria-label={`Name of source ${i + 1}`} value={src.name} maxLength={12} onChange={(e) => setList(updateSource(list, i, { name: e.target.value }))} />
+                <button type="button" className="kindchip" aria-label={`${src.name}: ${src.kind}. Tap to change`} onClick={() => setList(updateSource(list, i, { kind: src.kind === 'voice' ? 'instrument' : 'voice' }))}>{src.kind === 'voice' ? 'VOICE' : 'INSTR'}</button>
+                <Pad label={`Remove ${src.name}`} className="mini" onPress={() => setList(removeSource(list, i))}><Icon name="x" size={16} /></Pad>
               </div>
+            );
+            if (i === list.length) return (
+              <div key={i} className="slot next" style={{ '--c': SOURCE_COLORS[i] } as React.CSSProperties}>
+                <span className="sw8" />
+                <input className="slotin" aria-label="Source name" placeholder={`TAP TO NAME SLOT ${i + 1}`} value={draft} maxLength={12} enterKeyHint="done"
+                  onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
+                <button type="button" className="kindchip" aria-label={`New source is ${kind}. Tap to change`} onClick={() => setKind(kind === 'voice' ? 'instrument' : 'voice')}>{kind === 'voice' ? 'VOICE' : 'INSTR'}</button>
+                <Pad label="Add source" tone="amber" className="mini" onPress={add}><Icon name="plus" size={18} /></Pad>
+              </div>
+            );
+            return (
+              <div key={i} className="slot empty"><span className="sw8" /><span className="nm">SLOT {i + 1}</span></div>
             );
           })}
         </div>
-        {list.length < MAX_SOURCES && (
-          <div className="plate addrow">
-            <input aria-label="Source name" placeholder="NAME" value={draft} maxLength={12} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
-            <SlideSwitch left="VOICE" right="INSTR" label="Voice or instrument" value={kind === 'voice' ? 'left' : 'right'} onChange={(v) => setKind(v === 'left' ? 'voice' : 'instrument')} />
-            <Pad label="Add source" tone="amber" onPress={add}><Icon name="plus" /></Pad>
-          </div>
-        )}
         {msg && <div className="small warn" role="alert">{msg}</div>}
         {mic === 'blocked' && <div className="row warn" role="alert"><Led on color="red" /><span>Mic blocked: allow it in Chrome site settings, then try again.</span></div>}
         <div className="row spread" style={{ marginTop: 4 }}>
           <Pad label="Sessions" onPress={() => go({ name: 'sessions' })}><Icon name="list" /></Pad>
-          <Pad label="Calibrate" tone="light" disabled={!list.length || busy} onPress={next}>{busy ? 'OPENING MIC…' : 'CALIBRATE →'}</Pad>
+          <Pad label="Calibrate" tone="light" disabled={!lineupReady(list) || busy} onPress={next}>{busy ? 'OPENING MIC…' : 'CALIBRATE →'}</Pad>
         </div>
-        <div className="small" style={{ textAlign: 'center' }}>Add up to four voices or instruments. Each one plays alone for about 7 seconds next.</div>
+        <div className="small" style={{ textAlign: 'center' }}>Tap a slot to name it, pick VOICE or INSTR, then tap +. Up to four. Each one plays alone for about 7 seconds next.</div>
       </Device>
     </div>
   );

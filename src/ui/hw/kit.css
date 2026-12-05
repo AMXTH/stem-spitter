@@ -112,3 +112,12 @@
 .sopen .nm{font:800 15px var(--disp);font-stretch:75%;letter-spacing:.05em;text-transform:uppercase}
 .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.4)}
 .st{display:inline-flex;align-items:center;gap:5px;margin-left:4px;color:var(--bmute)}
+/* setup slots: type straight into the slot */
+.slot .slotin{all:unset;min-width:0;width:100%;font:800 15px var(--disp);font-stretch:75%;letter-spacing:.06em;text-transform:uppercase;color:var(--bink);padding:8px 2px;border-bottom:1.5px dashed transparent;cursor:text}
+.slot .slotin:focus{border-bottom-color:var(--c)}
+.slot.next{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent),inset 0 2px 4px rgba(0,0,0,.6)}
+.slot.next .slotin{border-bottom-color:color-mix(in srgb,var(--c) 60%,transparent)}
+.slot.next .slotin::placeholder{color:color-mix(in srgb,var(--c) 75%,#fff 10%);opacity:1}
+.slot.next .sw8{opacity:.55}
+.slot.empty{grid-template-columns:8px 1fr}
+.kindchip{border:0;min-height:34px;padding:0 10px;border-radius:8px;cursor:pointer;font:700 10px var(--ui);letter-spacing:.06em;color:#2b2a27;background:linear-gradient(170deg,#f1efea,#d6d2c8);box-shadow:inset 0 1px 0 #fff,0 2px 0 #8d887c,0 3px 5px rgba(0,0,0,.35)}

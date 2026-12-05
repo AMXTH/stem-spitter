@@ -14,3 +14,9 @@ export function addSource(list: Source[], name: string, kind: SourceKind): AddRe
 export function removeSource(list: Source[], i: number): Source[] {
   return list.filter((_, k) => k !== i).map((s, k) => ({ ...s, id: `src${k + 1}`, color: SOURCE_COLORS[k] }));
 }
+
+/** Renames or re-kinds one source; a blank name is allowed while typing and caught before calibrating. */
+export function updateSource(list: Source[], i: number, patch: Partial<Pick<Source, 'name' | 'kind'>>): Source[] {
+  return list.map((s, k) => (k === i ? { ...s, ...patch, name: patch.name !== undefined ? patch.name.slice(0, 12) : s.name } : s));
+}
+export const lineupReady = (list: Source[]) => list.length > 0 && list.every((s) => s.name.trim());

@@ -24,3 +24,4 @@ Each line: the call, why, and how to change it.
 ## Known limits (v1)
 - A split loads the whole recording into memory. Very long takes (around 45 minutes or more) may be too much for some phones.
 - Overlapping voices (two people talking at once) stay shared between their tracks rather than being pulled apart. That depends on your spike scores.
+- Setup: you name sources by typing straight into the next slot (it's outlined in that slot's colour). Tap VOICE/INSTR to switch, then +. A named slot can be renamed in place. (Fixed after the first phone test: the old separate NAME field was easy to miss.)

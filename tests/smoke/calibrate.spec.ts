@@ -13,12 +13,19 @@ test.describe('with a fake mic', () => {
     await expect(page.getByRole('alert')).toContainText('name');
     for (const [n, instr] of [['Jay', false], ['Mia', false], ['Drums', true], ['Guitar', true]] as const) {
       await page.getByLabel('Source name').fill(n);
-      const sw = page.getByRole('switch', { name: 'Voice or instrument' });
-      if ((await sw.getAttribute('aria-checked')) !== String(instr)) await sw.click();
+      const chip = page.getByRole('button', { name: /^New source is/ });
+      if ((await chip.textContent()) !== (instr ? 'INSTR' : 'VOICE')) await chip.click();
       await page.getByRole('button', { name: 'Add source' }).click();
     }
     await expect(page.getByLabel('Source name')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'Drums: instrument. Tap to change' })).toBeVisible();
+    // rename a slot in place
+    await page.getByLabel('Name of source 2').fill('Mia K');
+    await expect(page.getByLabel('Name of source 2')).toHaveValue('Mia K');
+    await page.getByLabel('Name of source 2').fill('');
+    await expect(page.getByRole('button', { name: 'Calibrate' })).toBeDisabled();
+    await page.getByLabel('Name of source 2').fill('Mia');
     await page.screenshot({ path: 'test-results/flow/setup.png' });
     await page.getByRole('button', { name: 'Calibrate' }).click();
     await expect(page).toHaveURL(/#\/calibrate\/s/);
