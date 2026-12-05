@@ -93,7 +93,7 @@ function CalibrateLive({ session }: { session: NonNullable<ReturnType<typeof use
               </svg>
             </div>
           )}
-          <Pad label="Lock and record" tone="light" disabled={!cal.ready} onPress={lock}>LOCK &amp; REC</Pad>
+          <Pad label="Lock lineup" tone="light" disabled={!cal.ready} onPress={lock}>LOCK →</Pad>
         </div>
         <div className="small" style={{ textAlign: 'center' }}>Each source plays alone for ~7 s. Tap a window to redo it. The lineup locks when every light is green.</div>
       </Device>

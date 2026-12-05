@@ -4,13 +4,15 @@ export interface PresetSpec { hpHz: number; lowShelf: [number, number]; presence
 
 /** Starting values, to be tuned by ear on real takes. */
 export const PRESETS: Record<Exclude<Preset, 'off'>, PresetSpec> = {
+  /** Stage dynamic (SM58-style): close-mic warmth, a presence lift, soft top. */
+  dynamic: { hpHz: 90, lowShelf: [120, 2], presence: [5000, 5, 1.2], highShelf: [10000, -3], compRatio: 2.5, drive: 0.05 },
   broadcast: { hpHz: 80, lowShelf: [150, 2], presence: [3500, 4, 1], highShelf: [10000, -1], compRatio: 3, drive: 0.1 },
   condenser: { hpHz: 40, lowShelf: [150, 0], presence: [5000, 2, 0.8], highShelf: [12000, 3], compRatio: 1.5, drive: 0 },
   ribbon: { hpHz: 30, lowShelf: [200, 3], presence: [4000, -1, 0.9], highShelf: [9000, -4], compRatio: 1.2, drive: 0.2 },
 };
-export const PRESET_LABELS: Record<Preset, string> = { off: 'OFF', broadcast: 'BRDCST', condenser: 'CONDSR', ribbon: 'RIBBON' };
-export const PRESET_NAMES: Record<Preset, string> = { off: 'Off', broadcast: 'Broadcast', condenser: 'Condenser', ribbon: 'Ribbon' };
-export const PRESET_ORDER: Preset[] = ['off', 'broadcast', 'condenser', 'ribbon'];
+export const PRESET_LABELS: Record<Preset, string> = { off: 'OFF', dynamic: 'DYNMC', broadcast: 'BRDCST', condenser: 'CONDSR', ribbon: 'RIBBON' };
+export const PRESET_NAMES: Record<Preset, string> = { off: 'Off', dynamic: 'Dynamic', broadcast: 'Broadcast', condenser: 'Condenser', ribbon: 'Ribbon' };
+export const PRESET_ORDER: Preset[] = ['off', 'dynamic', 'broadcast', 'condenser', 'ribbon'];
 
 /** Soft-clip curve: tanh, normalised so full scale stays full scale. */
 function driveCurve(amount: number): Float32Array {

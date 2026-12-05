@@ -38,6 +38,11 @@ describe('mic presets', () => {
   });
 
   it('has a short label for each preset', () => {
-    expect(PRESET_LABELS).toEqual({ off: 'OFF', broadcast: 'BRDCST', condenser: 'CONDSR', ribbon: 'RIBBON' });
+    expect(PRESET_LABELS).toEqual({ off: 'OFF', dynamic: 'DYNMC', broadcast: 'BRDCST', condenser: 'CONDSR', ribbon: 'RIBBON' });
+  });
+
+  it('each track keeps its own preset: dynamic and condenser differ (note #5)', () => {
+    expect(PRESETS.dynamic.presence).not.toEqual(PRESETS.condenser.presence);
+    expect(PRESETS.dynamic.hpHz).toBe(90);
   });
 });

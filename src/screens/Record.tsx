@@ -30,7 +30,7 @@ function RecordLive({ session }: { session: Session }) {
       <SkinPicker />
       <Device>
         <div className="hdr"><span className="title">{session.name.toUpperCase()}</span><span className="row small">REC <Led on={r.running} color="red" pulse={r.running} /></span></div>
-        <Lcd><span className="big">{mmss(r.elapsedSec)}</span><span className="small" style={{ textAlign: 'right' }}>{n} / {n} LOCKED<br />48 kHz · {r.sizeMB < 10 ? r.sizeMB.toFixed(1) : Math.round(r.sizeMB)} MB</span></Lcd>
+        <Lcd><span><span className="big">{mmss(r.elapsedSec)}</span>{!r.running && <span className="small" style={{ display: 'block', color: '#9fe0b0' }}>{session.durationSec > 0 ? 'READY · REC REPLACES THE LAST TAKE' : 'READY · SET UP, THEN TAP REC'}</span>}</span><span className="small" style={{ textAlign: 'right' }}>{n} / {n} LOCKED<br />48 kHz · {r.sizeMB < 10 ? r.sizeMB.toFixed(1) : Math.round(r.sizeMB)} MB</span></Lcd>
         <div className="wins">
           {session.sources.map((src, i) => {
             const a = r.activity[i] ?? 0;

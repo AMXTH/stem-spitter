@@ -48,6 +48,15 @@ export async function deleteSession(id: string): Promise<void> {
   await Promise.all([tx.objectStore('sessions').delete(id), tx.objectStore('chunks').delete(range(id)), tx.objectStore('stems').delete(srange(id)), tx.done]);
 }
 
+/** Drops a session's recorded audio and stems, keeping its learned lineup and mic choices. */
+export async function clearTake(id: string): Promise<void> {
+  const d = await db(), tx = d.transaction(['sessions', 'chunks', 'stems'], 'readwrite');
+  const s = (await tx.objectStore('sessions').get(id)) as Session | undefined;
+  await Promise.all([tx.objectStore('chunks').delete(range(id)), tx.objectStore('stems').delete(srange(id))]);
+  if (s) await tx.objectStore('sessions').put({ ...s, status: 'calibrated', durationSec: 0, activity: new Uint8Array(0), splitProgress: undefined, sizeBytes: undefined });
+  await tx.done;
+}
+
 export async function appendChunk(id: string, idx: number, pcm: Float32Array): Promise<void> {
   await (await db()).put('chunks', pcm, [id, idx]);
 }

@@ -5,7 +5,7 @@ import { PRESET_LABELS, PRESET_NAMES, PRESET_ORDER, renderPreset } from '../expo
 import { buildZip, exportName, shareZip } from '../export/zip';
 import { go } from '../router';
 import { isSplitting, onSplitChange, startSplit } from '../sep/splitQueue';
-import { getSession, readMix, readStem, saveSession, type Session } from '../store/sessions';
+import { deleteSession, getSession, readMix, readStem, saveSession, type Session } from '../store/sessions';
 import { Icon, Pad } from '../ui/hw/basic';
 import { Device, HoldButton, Lcd, Led, SkinPicker } from '../ui/hw/kit';
 import { useSession } from './useSession';
@@ -48,11 +48,25 @@ export function Review({ id }: { id?: string }) {
         {(session.status === 'interrupted' || session.status === 'recording') && 'The recording stopped early, but everything up to that point is saved.'}
       </div>
       <div className="row spread">
-        <Pad label="Sessions" onPress={() => go({ name: 'sessions' })}><Icon name="list" /></Pad>
         {!running && recorded && <Pad label={session.status === 'splitting' ? 'Resume split' : 'Split now'} tone="amber" onPress={split}>{session.status === 'splitting' ? 'RESUME SPLIT' : 'SPLIT NOW'}</Pad>}
         {!recorded && <Pad label="Record" tone="light" onPress={() => go({ name: 'record', id: session.id })}>RECORD</Pad>}
       </div>
+      {!running && <Footer session={session} canRecord={recorded} />}
     </Shell>
+  );
+}
+
+/** Back to sessions, record again (the old take is replaced only when REC is pressed), hold to delete. */
+function Footer({ session, canRecord }: { session: Session; canRecord: boolean }) {
+  return (
+    <div className="row spread">
+      <Pad label="Sessions" onPress={() => go({ name: 'sessions' })}><Icon name="list" /></Pad>
+      {canRecord && <Pad label="Record again" onPress={() => go({ name: 'record', id: session.id })}><span className="row" style={{ gap: 6 }}><span className="recdot" />REC AGAIN</span></Pad>}
+      <div className="row" style={{ gap: 6 }}>
+        <span className="lbl" style={{ textAlign: 'right', lineHeight: 1.3 }}>HOLD TO<br />DELETE</span>
+        <HoldButton label="Hold to delete this session" ms={1000} tone="black" size={44} onConfirm={() => { void deleteSession(session.id).then(() => go({ name: 'sessions' })); }}><Icon name="trash" size={18} /></HoldButton>
+      </div>
+    </div>
   );
 }
 
@@ -144,7 +158,7 @@ function ReviewReady({ session, onChange }: { session: Session; onChange: (s: Se
           <div key={s.id} className={`trk ${i === sel ? 'on' : ''}`} style={{ '--c': s.color } as React.CSSProperties} onClick={() => setSel(i)}>
             <span className="sw8" />
             <div className="mid">
-              <div className="row spread"><span className="nm">{s.name}</span><span className={`small ${i === sel ? 'pc' : ''}`}>{PRESET_NAMES[s.micPreset]}</span></div>
+              <div className="row spread"><span className="nm">{s.name}</span><button type="button" className={`micchip ${i === sel ? 'on' : ''}`} aria-label={`${s.name} mic: ${PRESET_NAMES[s.micPreset]}. Tap to change`} onClick={(e) => { e.stopPropagation(); setSel(i); }}>MIC · {PRESET_NAMES[s.micPreset].toUpperCase()}</button></div>
               <svg className="wave" viewBox={`0 0 ${BARS * 4} 30`} preserveAspectRatio="none" aria-label={`Seek ${s.name}`}
                 onClick={(e) => { const r = (e.currentTarget as SVGElement).getBoundingClientRect(); const t = ((e.clientX - r.left) / r.width) * dur; player.current?.seek(t); setPos(t); }}>
                 {bars?.[s.id]?.map((v, k) => <line key={k} x1={k * 4 + 2} x2={k * 4 + 2} y1={15 - Math.max(0.6, v * 14)} y2={15 + Math.max(0.6, v * 14)} stroke={s.color} strokeWidth="2" opacity={s.mute || (session.sources.some((x) => x.solo) && !s.solo) ? 0.3 : 1} />)}
@@ -160,7 +174,7 @@ function ReviewReady({ session, onChange }: { session: Session; onChange: (s: Se
       </div>
       {cur && (
         <div className="plate">
-          <div className="row spread"><span className="lbl">MIC · {cur.name.toUpperCase()}</span><span className="lbl">tap a track to pick</span></div>
+          <div className="row spread"><span className="lbl row" style={{ gap: 6 }}><span className="dot" style={{ background: cur.color }} />MIC FOR {cur.name.toUpperCase()}</span><span className="lbl">each track has its own</span></div>
           <div className="seg" role="radiogroup" aria-label={`Mic preset for ${cur.name}`} style={{ marginTop: 8 }}>
             {PRESET_ORDER.map((p) => (
               <button key={p} type="button" role="radio" aria-checked={cur.micPreset === p} className={`segb ${cur.micPreset === p ? 'on' : ''}`} style={{ '--c': cur.color } as React.CSSProperties} onClick={() => setPreset(p)}>{PRESET_LABELS[p]}</button>
@@ -178,7 +192,8 @@ function ReviewReady({ session, onChange }: { session: Session; onChange: (s: Se
           <span className="lbl" style={{ lineHeight: 1.3 }}>HOLD TO<br />EXPORT ZIP</span>
         </div>
       </div>
-      <div className="row"><Pad label="Sessions" onPress={() => go({ name: 'sessions' })}><Icon name="list" /></Pad><span className="small">24-bit WAVs, one per source plus the mix. Mic presets are applied on export.</span></div>
+      <Footer session={session} canRecord />
+      <div className="small" style={{ textAlign: 'center' }}>24-bit WAVs, one per source plus the mix. Each track's mic preset is applied on export.</div>
     </Shell>
   );
 }

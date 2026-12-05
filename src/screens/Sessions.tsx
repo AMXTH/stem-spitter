@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { go } from '../router';
 import { isSplitting, onSplitChange, startSplit } from '../sep/splitQueue';
 import { deleteSession, listSessions, storageEstimate, type Session } from '../store/sessions';
@@ -63,30 +63,61 @@ export function Sessions({ deps = DEFAULTS }: { deps?: SessionsDeps }) {
           <span className="small">{store ? `${Math.round(store.usedMB)} / ${Math.round(store.quotaMB)} MB` : '—'}</span>
         </Lcd>
         <Pad label="New session" tone="amber" className="bigpad" onPress={() => go({ name: 'setup' })}><span className="row" style={{ gap: 8 }}><Icon name="plus" /> NEW SESSION</span></Pad>
-        <div className="list">
-          {rows?.length === 0 && <div className="small" style={{ textAlign: 'center', padding: '18px 0' }}>No sessions yet. Tap New session to set up your lineup.</div>}
-          {rows?.map((s) => {
-            const st = rowState(s, deps.isSplitting(s.id));
-            return (
-              <div key={s.id} className="srow" data-testid={`row-${s.id}`}>
-                <button type="button" className="sopen" aria-label={`Open ${s.name}`} onClick={st.open}>
-                  <span className="nm">{s.name}</span>
-                  <span className="small">{date(s.createdAt)} · {mmss(s.durationSec)} · {sizeMB(s)} MB</span>
-                  <span className="row" style={{ gap: 6 }}>
-                    {s.sources.map((src) => <span key={src.id} className="dot" style={{ background: src.color }} title={src.name} />)}
-                    <span className="lbl st">{st.led !== 'off' && <Led on color={st.led} pulse={st.label.startsWith('SPLITTING')} />} {st.label}</span>
-                  </span>
-                </button>
-                <div className="row" style={{ gap: 8 }}>
-                  {st.resume && <Pad label={`Resume split ${s.name}`} tone="amber" className="mini" onPress={() => resume(s.id)}>SPLIT</Pad>}
-                  <HoldButton label={`Hold to delete ${s.name}`} ms={1000} tone="black" size={40} onConfirm={() => void remove(s.id)}><Icon name="trash" size={18} /></HoldButton>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <div className="small" style={{ textAlign: 'center' }}>Hold the bin to delete a session. Sessions stay on this phone.</div>
+        {rows?.length === 0 && <div className="small" style={{ textAlign: 'center', padding: '18px 0' }}>No sessions yet. Tap New session to set up your lineup.</div>}
+        {rows && rows.length > 0 && <Deck rows={rows} isSplitting={deps.isSplitting} onResume={resume} onRemove={(id) => void remove(id)} />}
+        <div className="small" style={{ textAlign: 'center' }}>Swipe through your sessions. Tap a card to open it, hold the bin to delete. Sessions stay on this phone.</div>
       </Device>
+    </div>
+  );
+}
+
+/** Wallet-style cards that swipe left and right; cards off-centre lean back and shrink. */
+function Deck({ rows, isSplitting: running, onResume, onRemove }: { rows: Session[]; isSplitting: (id: string) => boolean; onResume: (id: string) => void; onRemove: (id: string) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const layout = useCallback(() => {
+    const el = track.current; if (!el) return;
+    const mid = el.scrollLeft + el.clientWidth / 2;
+    let best = 0, bestD = Infinity;
+    Array.from(el.children).forEach((c, i) => {
+      const card = c as HTMLElement, d = (card.offsetLeft + card.offsetWidth / 2 - mid) / card.offsetWidth;
+      const a = Math.min(1.2, Math.abs(d));
+      card.style.transform = `perspective(900px) translateZ(${-60 * a}px) rotateY(${-14 * Math.max(-1, Math.min(1, d))}deg) scale(${1 - 0.06 * a})`;
+      card.style.opacity = String(1 - 0.35 * Math.min(1, a));
+      if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = i; }
+    });
+    setAt(best);
+  }, []);
+  useEffect(() => { layout(); }, [rows, layout]);
+  useEffect(() => { addEventListener('resize', layout); return () => removeEventListener('resize', layout); }, [layout]);
+  const jump = (i: number) => { const el = track.current, c = el?.children[i] as HTMLElement | undefined; if (el && c) el.scrollTo({ left: c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' }); };
+  return (
+    <div className="deckwrap">
+      <div className="deck" ref={track} onScroll={layout} role="list" aria-label="Sessions">
+        {rows.map((s) => {
+          const st = rowState(s, running(s.id));
+          const [c1, c2] = [s.sources[0]?.color ?? '#8f8c86', s.sources[1]?.color ?? s.sources[0]?.color ?? '#5d5a55'];
+          return (
+            <div key={s.id} className="card" role="listitem" data-testid={`row-${s.id}`} style={{ '--c1': c1, '--c2': c2 } as React.CSSProperties}>
+              <button type="button" className="sopen" aria-label={`Open ${s.name}`} onClick={st.open}>
+                <span className="row spread"><span className="chip" /><span className="lbl st">{st.led !== 'off' && <Led on color={st.led} pulse={st.label.startsWith('SPLITTING')} />} {st.label}</span></span>
+                <span className="nm">{s.name}</span>
+                <span className="meta">{date(s.createdAt)} · {mmss(s.durationSec)} · {sizeMB(s)} MB</span>
+                <span className="row" style={{ gap: 6 }}>{s.sources.map((src) => <span key={src.id} className="dot" style={{ background: src.color }} title={src.name} />)}</span>
+              </button>
+              <div className="cardfoot">
+                {st.resume ? <Pad label={`Resume split ${s.name}`} tone="amber" className="mini" onPress={() => onResume(s.id)}>SPLIT</Pad> : <span />}
+                <HoldButton label={`Hold to delete ${s.name}`} ms={1000} tone="black" size={40} onConfirm={() => onRemove(s.id)}><Icon name="trash" size={18} /></HoldButton>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {rows.length > 1 && (
+        <div className="pager" aria-label={`Card ${at + 1} of ${rows.length}`}>
+          {rows.map((s, i) => <button key={s.id} type="button" className={`pg ${i === at ? 'on' : ''}`} aria-label={`Show ${s.name}`} onClick={() => jump(i)} />)}
+        </div>
+      )}
     </div>
   );
 }

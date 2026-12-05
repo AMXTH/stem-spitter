@@ -29,7 +29,7 @@ test.describe('with a fake mic', () => {
     await page.screenshot({ path: 'test-results/flow/setup.png' });
     await page.getByRole('button', { name: 'Calibrate' }).click();
     await expect(page).toHaveURL(/#\/calibrate\/s/);
-    await expect(page.getByRole('button', { name: 'Lock and record' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Lock lineup' })).toBeDisabled();
     await page.getByRole('button', { name: 'Start calibration' }).click();
     await expect(page.getByText(/ROOM — /)).toBeVisible();
     await expect(page.getByText(/JAY.*GET READY|SPEAK ALONE/)).toBeVisible({ timeout: 10_000 });

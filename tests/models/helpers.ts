@@ -26,3 +26,13 @@ export function readWav(path: string): { x: Float32Array; sr: number } {
   }
   throw new Error('no data chunk');
 }
+
+/** Seconds a stem keeps more than 30% of the mix's energy on the wrong side of a cut, averaged over cuts. */
+export function spill(stem: Float32Array, mix: Float32Array, sr: number, owns: (t: number) => boolean): number {
+  const f = Math.round(sr * 0.05); let bad = 0;
+  for (let i = 0; i + f <= mix.length; i += f) {
+    let a = 0, b = 0; for (let k = i; k < i + f; k++) { a += stem[k] * stem[k]; b += mix[k] * mix[k]; }
+    if (b > 1e-6 && !owns(i / sr) && a / b > 0.3) bad += 0.05;
+  }
+  return bad;
+}

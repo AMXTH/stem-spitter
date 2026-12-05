@@ -8,13 +8,19 @@ import { matchFrame } from '../sep/fingerprint';
 import { clampOffset, gateThresholdDb, GATE_STEP_DB } from '../sep/gate';
 import { startSplit } from '../sep/splitQueue';
 import { workerEmbed } from '../sep/workerClient';
-import { saveSession, type Session } from '../store/sessions';
+import { clearTake, saveSession, type Session } from '../store/sessions';
 import { useView } from '../store/view';
 
 export const HIST = 48;
-const MATCH_EVERY = 10;          // frames (0.5 s)
-const WIN_FRAMES = 30;           // 1.5 s analysis window
-const MIN_FRAMES = 10;
+export type RecTune = { matchEvery: number; winFrames: number; release: number };
+/**
+ * Live matching: re-check who's playing every 0.1 s on the last 0.5 s, fade fast.
+ * Measured on voice→guitar and voice→voice hand-overs (tests/models/liveLag): the wrong window
+ * now stays lit ~0.4–0.5 s per hand-over instead of ~1.3 s. If a phone is slower than 0.1 s per check,
+ * checks simply run back to back (one at a time).
+ */
+export const TUNE: RecTune = { matchEvery: 2, winFrames: 10, release: 0.35 };
+const MIN_FRAMES = 8;
 const SAVE_EVERY = 100;          // frames (5 s)
 
 export interface RecState {
@@ -31,9 +37,11 @@ export interface RecDeps {
   match: Match;
   save: (s: Session) => Promise<void>;
   split: (id: string) => unknown;
+  /** Drops the previous take before a new one. */
+  clear?: (id: string) => Promise<void>;
 }
 
-export function createRecorder(session: Session, deps: RecDeps, onChange: (s: RecState) => void) {
+export function createRecorder(session: Session, deps: RecDeps, onChange: (s: RecState) => void, tune: RecTune = TUNE) {
   const n = session.sources.length;
   const profiles = session.sources.map((s) => s.profile ?? new Float32Array(192));
   let sess = session;
@@ -53,7 +61,7 @@ export function createRecorder(session: Session, deps: RecDeps, onChange: (s: Re
   };
 
   const runMatch = () => {
-    if (matching || n < 2 || ring.length < MIN_FRAMES) return;
+    if (matching || n < 2 || ring.length < Math.min(MIN_FRAMES, tune.winFrames)) return;
     matching = true;
     const win = new Float32Array(ring.length * FRAME);
     ring.forEach((f, i) => win.set(f, i * FRAME));
@@ -65,13 +73,13 @@ export function createRecorder(session: Session, deps: RecDeps, onChange: (s: Re
 
   const onFrame = (f: Float32Array) => {
     if (!s.running) return;
-    ring.push(f); if (ring.length > WIN_FRAMES) ring.shift();
+    ring.push(f); if (ring.length > tune.winFrames) ring.shift();
     const db = dbfs(f), t = thr();
     const loud = db < t ? 0 : 0.4 + 0.6 * Math.min(1, (db - t) / 24);
-    const act = smooth(s.activity, w.map((x) => x * loud));
+    const act = smooth(s.activity, w.map((x) => x * loud), 0.5, tune.release);
     const lvl = Math.max(0, Math.min(1, (db + 60) / 60));
     push(act);
-    if (frames % MATCH_EVERY === 0) runMatch();
+    if (frames % tune.matchEvery === 0) runMatch();
     set({ activity: act, hist: s.hist.map((h, i) => [...h.slice(1), lvl * act[i]]), elapsedSec: frames * FRAME / session.sampleRate, sizeMB: (frames * FRAME * 4) / 1e6 });
     if (frames % SAVE_EVERY === 0) void deps.save(sess = { ...sess, status: 'recording', activity: activity(), durationSec: s.elapsedSec });
   };
@@ -84,6 +92,10 @@ export function createRecorder(session: Session, deps: RecDeps, onChange: (s: Re
   };
 
   async function start() {
+    if (sess.durationSec > 0 || sess.status === 'ready' || sess.status === 'interrupted' || sess.status === 'error' || sess.status === 'splitting') {
+      await deps.clear?.(session.id);
+      sess = { ...sess, durationSec: 0, activity: new Uint8Array(0), splitProgress: undefined, sizeBytes: undefined };
+    }
     frames = 0; bytes = new Uint8Array(4 * 1024); ring = [];
     set({ running: true, storageFull: false, error: null, elapsedSec: 0, sizeMB: 0, activity: Array(n).fill(0), hist: session.sources.map(() => Array(HIST).fill(0)) });
     await deps.save(sess = { ...sess, status: 'recording', gateOffset: s.gateOffset });
@@ -128,6 +140,7 @@ export function useRecorder(session: Session, deps?: Partial<RecDeps>) {
       match: deps?.match ?? ((win, profiles, floorDb) => matchFrame(win, profiles, floorDb, workerEmbed)),
       save: deps?.save ?? saveSession,
       split: deps?.split ?? ((id) => startSplit(id)),
+      clear: deps?.clear ?? clearTake,
     }, (s) => { const now = performance.now(); if (!reduce || !s.running || now - last > 250) { last = now; setState(s); } });
   }, [session.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => rec.dispose(), [rec]);

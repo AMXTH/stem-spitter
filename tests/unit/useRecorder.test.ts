@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createRecorder } from '../../src/screens/useRecorder';
+import { createRecorder, TUNE } from '../../src/screens/useRecorder';
 import { StorageFullError } from '../../src/audio/capture';
 import type { Session } from '../../src/store/sessions';
 
@@ -21,6 +21,7 @@ function rig() {
     match: vi.fn(async () => [0.9, 0.1]),
     save: vi.fn(async (s: Session) => { saved.push(structuredClone(s)); }),
     split: vi.fn(),
+    clear: vi.fn(async () => {}),
   };
   const frame = (amp: number) => { const f = new Float32Array(2400); for (let i = 0; i < f.length; i++) f[i] = amp * Math.sin(i / 7); onFrame!(f); };
   return { deps, saved, frame, fail: (e: Error) => onError?.(e) };
@@ -85,5 +86,24 @@ describe('recorder', () => {
     expect(rec.state.running).toBe(false);
     expect(rec.state.storageFull).toBe(true);
     expect(r.deps.split).not.toHaveBeenCalled();
+  });
+
+  it('re-checks who is playing at least every 0.1 s on at most 0.5 s of audio (note #3)', () => {
+    expect(TUNE.matchEvery * 0.05).toBeLessThanOrEqual(0.1);
+    expect(TUNE.winFrames * 0.05).toBeLessThanOrEqual(0.5);
+  });
+
+  it('recording again clears the old take first (note #1)', async () => {
+    const r = rig();
+    const rec = createRecorder({ ...session(), status: 'ready', durationSec: 12 }, r.deps, () => {});
+    await rec.toggle();
+    expect(r.deps.clear).toHaveBeenCalledWith('s1');
+    expect(r.deps.clear.mock.invocationCallOrder[0]).toBeLessThan(r.deps.capture.mock.invocationCallOrder[0]);
+  });
+
+  it('a first take does not clear anything', async () => {
+    const r = rig();
+    await createRecorder(session(), r.deps, () => {}).toggle();
+    expect(r.deps.clear).not.toHaveBeenCalled();
   });
 });
